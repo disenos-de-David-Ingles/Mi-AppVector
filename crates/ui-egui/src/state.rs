@@ -343,6 +343,7 @@ pub const ICON_PANELS: &[(&str, &str, &str)] = &[
     ("history", "History", "history"),
     ("actions", "Actions", "dc-actions"),
     ("info", "Info", "info"),
+    ("david", "david", "code-xml"),
     ("docInfo", "Document Info", "dc-list-view"),
     ("navigator", "Navigator", "map"),
     ("separations", "Separations Preview", "printer"),
@@ -1054,6 +1055,9 @@ pub struct UiState {
     /// ([`crate::panels::color::deserialize_panel_state`]).
     #[serde(default, deserialize_with = "crate::panels::color::deserialize_panel_state")]
     pub color_panel: craft::color_ui::ui::ColorPanelState,
+    /// An explicit mode choice applies only until the object selection changes.
+    #[serde(skip)]
+    pub color_mode_selection: Option<(u64, Vec<vectorcraft_doc::NodeId>)>,
     /// Hide Options and Show Recent Colors of the Color panel in pop-ups: the Fill and Stroke chips' Color Mixer and
     /// the gradient stop's, which has no Recent Colors row (`ui.colorPanel {popup: true}`). A missing or unreadable value shows both
     /// ([`crate::panels::color::deserialize_popup_view`]).
@@ -1832,6 +1836,7 @@ impl Default for UiState {
             align_to: Default::default(),
             align_spacing: 0.0,
             color_panel: Default::default(),
+            color_mode_selection: None,
             color_popup: Default::default(),
             color_wheel_panel: Default::default(),
             color_themes_panel: Default::default(),

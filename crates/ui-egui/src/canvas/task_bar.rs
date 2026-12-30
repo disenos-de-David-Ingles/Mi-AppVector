@@ -518,6 +518,10 @@ fn shown_task_bar(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace) ->
         .edge(BarEdge::Accent)
         .more_rows(more_rows(&offer))
         .show(ui, area, |ui, _| {
+            let pin = tl!("Pin Toolbar Position");
+            if IconButton::new(IconId::new("pin")).label(pin).tooltip(pin).selected(before.pinned).show(ui).clicked() {
+                run = Some(("window.taskBar.pin", json!({"pinned": !before.pinned})));
+            }
             for (label, icon, cmd, params) in &offer.actions {
                 if *cmd == TASK_BAR_FIDELITY {
                     // The Smooth tool's Fidelity, labeled, sets the tool's option once a typed or stepped value is

@@ -1,0 +1,1 @@
+The Color panel shows selected process paints in CMYK without converting the document on selection. A manual mode choice lasts for the current selection. Linked swatches retain their tint controls. The contextual task bar exposes `window.taskBar.pin` next to the grip. Window > david opens the test panel through `window.panel.activate`.

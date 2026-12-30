@@ -4,7 +4,7 @@
 //! point) or the picked mesh points. A colour (or stop) linked to a global or spot swatch shows the
 //! Tint row instead; picking a mode from the menu makes it a process colour.
 //!
-//! The mode follows the colour's own model: the last mode picked comes back for colours in its model
+//! Selected object paints open in CMYK. After a manual choice the last mode comes back for colours in its model
 //! and the defaults for new art, and the app keeps it between sessions. Alt on the spectrum, a chip
 //! or a recent colour targets the inactive proxy;
 //! Cmd/Ctrl-clicking the spectrum recolours (Complement, with Shift Invert).
@@ -15,7 +15,7 @@
 //! switches RGB between percent and 0 to 255.
 //!
 //! The panel also shows in pop-ups ([`Place::Popup`]), which keep their own Hide Options and Show
-//! Recent Colors. The mode and the RGB units are the same in every place.
+//! Recent Colors. Pop-ups retain the native model of the paint.
 
 use craft::color_ui::ui::{
     ColorPanel, ColorPanelAction, ColorPanelCommand, ColorPanelLayout, ColorPanelMenu, ColorPanelMode, ColorPanelOutput, ColorPanelShown,
@@ -333,6 +333,32 @@ pub fn deserialize_show_recent_colors<'de, D: serde::Deserializer<'de>>(d: D) ->
     Ok(v.as_bool().unwrap_or(true))
 }
 
+fn manual_selection(app: &VectorcraftApp) -> bool {
+    app.ui
+        .color_mode_selection
+        .as_ref()
+        .is_some_and(|(uid, ids)| app.session.active().is_some_and(|st| st.uid == *uid && st.selection.subjects() == ids.as_slice()))
+}
+
+pub(crate) fn sync_selection(app: &mut VectorcraftApp) {
+    if !manual_selection(app) {
+        app.ui.color_mode_selection = None;
+    }
+}
+
+impl Place {
+    fn rows(self, app: &VectorcraftApp, tgt: &Target) -> ColorPanelShown {
+        if self == Self::Panel
+            && matches!(tgt, Target::Paint(_, None))
+            && app.session.active().is_some_and(|st| !st.selection.subjects().is_empty())
+            && !manual_selection(app)
+        {
+            return ColorPanelShown::Mode(ColorPanelMode::CmykSliders);
+        }
+        shown(app, tgt)
+    }
+}
+
 /// What the panel shows for `tgt`: the Tint row of a swatch-linked colour, else the mode picked last
 /// for new art (nothing selected) or when it holds the colour's own model, else the colour's model.
 pub(crate) fn shown(app: &VectorcraftApp, tgt: &Target) -> ColorPanelShown {
@@ -566,6 +592,7 @@ pub(crate) fn set_mode(app: &mut VectorcraftApp, tgt: &Target, mode: ColorPanelM
         convert_target_to_mode(app, tgt, mode)?;
     }
     app.ui.color_panel.mode = mode;
+    app.ui.color_mode_selection = app.session.active().map(|st| (st.uid, st.selection.subjects().to_vec()));
     Ok(())
 }
 
@@ -703,6 +730,7 @@ fn apply_with(app: &mut VectorcraftApp, tgt: &Target, active: PanelTarget, out: 
 /// the options show, whether Show Recent Colors is checked, whether RGB shows in percent, and the
 /// mode the panel shows the color in (`tint` for a tint of a global or spot swatch).
 pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+    sync_selection(app);
     let place = Place::of_params(p)?;
     let mode = match p.get("mode") {
         None | Some(Value::Null) => None,
@@ -725,7 +753,7 @@ pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, Stri
         state.rgb_percent = on;
     }
     place.keep(&mut app.ui, state);
-    let shown = match shown(app, &target_now(app)) {
+    let shown = match place.rows(app, &target_now(app)) {
         ColorPanelShown::Tint(_) => "tint",
         ColorPanelShown::Mode(m) => shown_id(m),
         _ => "rgb",
@@ -784,10 +812,19 @@ fn show_in(app: &mut VectorcraftApp, ui: &mut Ui, place: Place) {
     // The shared panel uses fixed slots for both the displayed colors and its edit targets.
     let (active, active_target) =
         if app.session.fill_active { (Well::Primary, PanelTarget::Foreground) } else { (Well::Secondary, PanelTarget::Background) };
-    let edited = tgt.color().map(|c| PickedColor::in_model(srgba(&c), model_values(&c)));
-    let rows = shown(app, &tgt);
-    let shown_mode = match &rows {
-        ColorPanelShown::Mode(m) => Some(*m),
+    let rows = place.rows(app, &tgt);
+    let edited = tgt.color().map(|c| {
+        let values = if matches!(rows, ColorPanelShown::Mode(ColorPanelMode::CmykSliders)) {
+            model_values(&convert_to(ColorPanelMode::CmykSliders, &c))
+        } else {
+            model_values(&c)
+        };
+        PickedColor::in_model(srgba(&c), values)
+    });
+    // CMYK is a view for selected RGB paints. Keep unmodelled picks (e.g. black and
+    // recent grays) in the native mode. Slider edits carry their own ink values.
+    let pick_mode = match shown(app, &tgt) {
+        ColorPanelShown::Mode(m) => Some(m),
         _ => None,
     };
     let printable = gamut(app);
@@ -825,7 +862,7 @@ fn show_in(app: &mut VectorcraftApp, ui: &mut Ui, place: Place) {
         craft::ui::runtime::env::with_env(ui, |env| env.enabled = Some(false), |ui| panel.show(ui))
     };
     place.keep(&mut app.ui, settings);
-    apply_with(app, &tgt, active_target, &out, shown_mode);
+    apply_with(app, &tgt, active_target, &out, pick_mode);
     let now = app.ui.color_panel.mode;
     // Shift-click on the spectrum cycles the mode inside the panel; the colour follows it here.
     if now != before.mode && picked_mode(now).is_some() {
@@ -889,8 +926,8 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
     let mixed = mixed_now(app);
     let tgt = target_with(app, mixed);
     let has_color = tgt.color().is_some() || mixed;
-    let rows = shown(app, &tgt);
-    for place in [Place::Panel, Place::Popup] {
+    for place in [Place::Popup, Place::Panel] {
+        let rows = place.rows(app, &tgt);
         for (command, state) in ColorPanelMenu::states(LAYOUT, &place.settings(&app.ui), &rows, has_color) {
             // With no document open Invert and Complement have nothing to paint.
             let off = match command {

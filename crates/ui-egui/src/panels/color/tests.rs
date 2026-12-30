@@ -260,6 +260,19 @@ fn a_gray_recent_chip_keeps_the_rgb_sliders() {
 }
 
 #[test]
+fn selected_rgb_paint_opens_in_cmyk_without_repainting() {
+    let mut app = app();
+    app.run("paint.setFill", json!({"color": "#336699"})).unwrap();
+    let paint = crate::panels::current_paints(&app).0;
+    assert!(matches!(paint.color(), Some(Color::Rgb { .. })));
+    assert_eq!(app.run("ui.colorPanel", json!({})).unwrap()["shown"], "cmyk");
+    assert_eq!(crate::panels::current_paints(&app).0, paint);
+    assert_eq!(app.run("ui.colorPanel", json!({"mode": "hsb"})).unwrap()["shown"], "hsb");
+    app.run("shape.rectangle", json!({"x": 80, "y": 10, "width": 50, "height": 50})).unwrap();
+    assert_eq!(app.run("ui.colorPanel", json!({})).unwrap()["shown"], "cmyk");
+}
+
+#[test]
 fn the_mode_follows_the_colours_model() {
     let mut app = app();
     app.ui.color_panel.mode = ColorPanelMode::RgbSliders;
@@ -892,7 +905,7 @@ fn the_color_panel_edits_the_selected_stroke_well_without_changing_fill() {
     assert!(stroke_well.contains(stroke_hit) && !fill_well.contains(stroke_hit), "click the exposed part of Stroke");
     panel.click_at(stroke_hit);
     assert!(!panel.app().session.fill_active, "the Color panel made Stroke active");
-    panel.click("Black");
+    panel.click_role("Black", Role::COLOR_WELL);
     assert_eq!(paints_hex(&panel.app()), (fill.clone(), "#000000".into()));
     assert_ne!(stroke, "#000000");
 
@@ -907,7 +920,7 @@ fn the_color_panel_edits_the_selected_stroke_well_without_changing_fill() {
     assert!(fill_well.contains(fill_hit) && !stroke_well.contains(fill_hit), "click the exposed part of Fill");
     panel.click_at(fill_hit);
     assert!(panel.app().session.fill_active);
-    panel.click("Black");
+    panel.click_role("Black", Role::COLOR_WELL);
     assert_eq!(paints_hex(&panel.app()), ("#000000".into(), String::new()));
 }
 
@@ -1107,16 +1120,17 @@ fn a_cmyk_percent_typed_with_decimals_keeps_two() {
     app.run("paint.setFill", json!({"color": {"c": 10, "m": 20, "y": 30, "k": 0}})).unwrap();
     let mut panel = Panel::new(app, show);
     assert_eq!(shown_mode(&panel.app()), Some(ColorPanelMode::CmykSliders));
-    for (typed, kept, text) in [("74.61", 0.7461_f32, "74.61"), ("40.257", 0.4026, "40.26")] {
+    let units = craft::ui::runtime::env::Env::of_root(panel.ctx()).units();
+    for (typed, kept, text) in [(74.61, 0.7461_f32, "74.61"), (40.257, 0.4026, "40.26")] {
         panel.click_role("Cyan", Role::SPIN_BUTTON);
         panel.key(egui::Key::A, egui::Modifiers::COMMAND);
-        panel.type_text(typed);
+        panel.type_text(&units.number_ungrouped(typed, 2..=3));
         panel.key(egui::Key::Enter, egui::Modifiers::NONE);
         panel.frame();
         let cyan = target_now(&panel.app()).color().expect("a solid fill").to_cmyk()[0];
         assert!((cyan - kept).abs() < 2e-6, "{typed} keeps {kept}, got {cyan}");
         let shown = panel.value_role("Cyan", Role::SPIN_BUTTON).unwrap_or_default();
-        let number: String = shown.chars().filter(|c| c.is_ascii_digit() || *c == '.').collect();
+        let number = shown_cyan(&panel);
         assert_eq!(number, text, "{typed} shows as {text}: {shown}");
     }
 }
@@ -1210,7 +1224,7 @@ fn a_pick_refused_while_a_run_holds_the_documents_shows_its_error() {
 /// The number the Cyan field of `panel` shows, without its unit.
 fn shown_cyan(panel: &crate::tests::panel_harness::Panel) -> String {
     let shown = panel.value_role("Cyan", craft::ui::contract::Role::SPIN_BUTTON).unwrap_or_default();
-    shown.chars().filter(|c| c.is_ascii_digit() || *c == '.').collect()
+    shown.replace(',', ".").chars().filter(|c| c.is_ascii_digit() || *c == '.').collect()
 }
 
 /// #12438: with Show CMYK and Gray Percents as Whole Numbers on, the Cyan field shows 74.61% cyan as "75" without
@@ -1236,7 +1250,8 @@ fn whole_ink_percents_show_and_take_whole_numbers() {
 
     panel.click_role("Cyan", Role::SPIN_BUTTON);
     panel.key(egui::Key::A, egui::Modifiers::COMMAND);
-    panel.type_text("40.26");
+    let units = craft::ui::runtime::env::Env::of_root(panel.ctx()).units();
+    panel.type_text(&units.number_ungrouped(40.26, 2..=2));
     panel.key(egui::Key::Enter, egui::Modifiers::NONE);
     panel.frame();
     let cyan = target_now(&panel.app()).color().expect("a solid fill").to_cmyk()[0];

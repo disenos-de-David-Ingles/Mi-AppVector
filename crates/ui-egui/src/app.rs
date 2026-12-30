@@ -889,6 +889,7 @@ impl VectorcraftApp {
     /// Lay out the whole window, once per pass. The guard confines a pass that carries injected
     /// input to the automation roots and turns a panic into an error message.
     pub fn ui(&mut self, ui: &mut egui::Ui) {
+        crate::panels::color::sync_selection(self);
         let ctx = ui.ctx().clone();
         let pass_t0 = monotonic_ms();
         if ctx.current_pass_index() == 0 && self.ticked_pass != Some(ctx.cumulative_pass_nr()) {

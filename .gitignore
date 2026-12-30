@@ -1,6 +1,7 @@
 *~
 plan/
 /target
+/VectorCraft.exe
 /dist
 /corpus
 /log

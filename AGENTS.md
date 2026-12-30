@@ -86,3 +86,12 @@ For the crates you changed: `cargo fmt`, `cargo clippy -p <crate> --all-targets`
 - Run: `cargo run --release -p vectorcraft -- --control 7979 [file]` (JSON lines on `127.0.0.1:7979`). `vectorcraft-cli perf` and `bench FILE` check performance budgets.
 - Contributor credits: `docs/contributors.md`.
 - `plan/` is an optional gitignored notebook.
+
+### Entrega de cambios en Mi-AppVector
+
+Al terminar cada cambio solicitado, salvo indicación contraria del usuario:
+
+1. Verifica los cambios y genera por defecto un ejecutable rápido de prueba con `cargo build --locked -p vectorcraft`. Conserva la caché incremental de Cargo entre cambios. Usa el perfil de desarrollo también para las pruebas habituales. Solo si el usuario pide una versión optimizada, compila con `cargo build --release --locked -p vectorcraft`.
+2. Copia el ejecutable recién compilado de `target/debug/vectorcraft.exe` (o `target/release/vectorcraft.exe` si se pidió la versión optimizada) a `VectorCraft.exe` en la raíz y comprueba que ambos archivos coinciden. El ejecutable es local y queda fuera de Git.
+3. Haz un commit descriptivo de los cambios de la tarea y un push de la rama actual a `origin`. No incluyas cambios ajenos ni fuerces el push.
+4. Comprueba el commit remoto e informa del resultado de las pruebas, el push y la ubicación del ejecutable. Si algún paso falla, indica qué queda pendiente.

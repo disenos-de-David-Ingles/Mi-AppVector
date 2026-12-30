@@ -2159,6 +2159,24 @@ pub(crate) fn command_title(id: &str) -> &'static str {
     crate::menus::UI_COMMANDS.iter().find(|c| c.0 == id).map(|c| c.1).unwrap_or_else(|| panic!("no command {id}"))
 }
 
+#[test]
+fn pin_button_keeps_the_bar_in_place_across_selections() {
+    let mut app = app();
+    app.run("tool.select", json!({"tool": "selection"})).unwrap();
+    let first = id(app.run("shape.line", json!({"x1": 50, "y1": 50, "x2": 200, "y2": 120})).unwrap());
+    let second = id(app.run("shape.line", json!({"x1": 50, "y1": 250, "x2": 200, "y2": 320})).unwrap());
+    select(&mut app, &[first]);
+    let pin = "Pin Toolbar Position";
+    on_canvas(&mut app, |rig| rig.click(pin));
+    let pinned = app.ui.task_bar_place.place;
+    assert!(pinned.pinned && pinned.at.is_some());
+    select(&mut app, &[second]);
+    on_canvas(&mut app, |rig| assert!(rig.target(pin).is_some()));
+    assert_eq!(app.ui.task_bar_place.place.at, pinned.at);
+    on_canvas(&mut app, |rig| rig.click(pin));
+    assert!(!app.ui.task_bar_place.place.pinned);
+}
+
 /// The bar's More Options button, its grip and its menu's rows read in title case, as the rows of the
 /// bar's own Bar Actions and the commands Pin and Reset run do, and Pin Bar Position pins the bar.
 #[test]
