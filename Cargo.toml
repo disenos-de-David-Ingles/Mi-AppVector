@@ -248,6 +248,15 @@ debug = false
 opt-level = 1
 debug = "line-tables-only"
 
+# Interactive test builds keep dev's optimizations (workspace 1, dependencies 2)
+# and incremental cache, without egui's debug-only layout overlays.
+[profile.preview]
+inherits = "dev"
+debug = false
+debug-assertions = false
+incremental = true
+lto = "off"
+
 [profile.release]
 lto = "thin"
 # Give LLVM room to compile in parallel without dropping ThinLTO.
