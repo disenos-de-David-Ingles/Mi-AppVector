@@ -35,6 +35,7 @@
 mod action_batch;
 mod batch;
 mod bundles;
+mod cim;
 mod cmx;
 mod crop;
 pub mod dxf;

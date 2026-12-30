@@ -714,6 +714,7 @@ pub const FORMATS: &[Format] = &[
     // Binary Computer Graphics Metafiles, read by `vectorcraft_metafile::import_cgm_from` into paths,
     // type and images.
     reader("cgm", "CGM", &["cgm"], "image/cgm", false, Reader::Source(metafile::read_cgm)),
+    reader("cim", "CimPACK", &["cim"], "application/x-cimpack", false, Reader::Source(super::cim::read)),
     // Layered raster `.pcraft` documents, read by `pcraftread` as one image: the full-size
     // composite, the layers combined, or the preview with a note. Exports don't write them.
     reader("pcraft", "PCRAFT", &["pcraft"], "application/x-pcraft", true, Reader::Image(bundles::read_pcraft)),
@@ -802,6 +803,7 @@ pub const OPEN_EXTS: &[&str] = &[
     "pic",
     "pict",
     "cgm",
+    "cim",
     "plt",
     "hpgl",
     "hgl",
@@ -844,7 +846,7 @@ pub const OPEN_EXTS: &[&str] = &[
 /// either.
 pub const UNASSOCIATED_EXTS: &[&str] = &[
     "psd", "pdd", "psb", "epsf", "ps", "pns", "dib", "rle", "jpe", "jfif", "jfi", "jif", "tga", "vda", "icb", "vst", "pcx", "pxr", "jpf", "jpx",
-    "jp2", "j2k", "j2c", "jpc", "heic", "heif", "avif", "jxl", "cdr", "cdt", "cmx", "pct", "pic", "pict", "cgm", "pcraft",
+    "jp2", "j2k", "j2c", "jpc", "heic", "heif", "avif", "jxl", "cdr", "cdt", "cmx", "pct", "pic", "pict", "cgm", "cim", "pcraft",
 ];
 
 /// The extension that picks each writable format when exporting (the format's first; PNG-8 shares
@@ -924,6 +926,7 @@ pub const PLACE_EXTS: &[&str] = &[
     "pic",
     "pict",
     "cgm",
+    "cim",
     "plt",
     "hpgl",
     "hgl",

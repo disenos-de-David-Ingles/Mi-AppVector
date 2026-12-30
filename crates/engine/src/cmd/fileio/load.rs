@@ -143,6 +143,9 @@ pub(super) fn detect_prefix(name: &str, bytes: &[u8]) -> Option<&'static Format>
 
 fn detect_with(name: &str, bytes: &[u8], drawing: fn(&[u8]) -> bool) -> Option<&'static Format> {
     let by_name = super::formats::recognized_format(&super::extension(name));
+    if bytes.starts_with(super::cim::MAGIC) {
+        return format("cim");
+    }
     if vectorcraft_affinity::is_affinity(bytes) {
         return format("affinity");
     }

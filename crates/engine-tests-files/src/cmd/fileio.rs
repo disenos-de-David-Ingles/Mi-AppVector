@@ -20,6 +20,7 @@ mod tests_avifread;
 mod tests_batch;
 mod tests_cdr;
 mod tests_cgm;
+mod tests_cim;
 mod tests_cmx;
 mod tests_dwgimport;
 mod tests_dxf;
