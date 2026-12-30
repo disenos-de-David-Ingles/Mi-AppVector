@@ -8,9 +8,10 @@ use craft::ui::form::Field;
 use craft::ui::layout_components::{Row, Stack};
 use craft::ui::menu::{Menu, MenuItem};
 use craft::ui::popover::Popover;
+use craft::ui::primitives::IconSpec;
 use craft::ui::runtime::env::Label;
 use craft::ui::shell::{BarGrip, OptionsBarPlace};
-use craft::ui::style::SurfaceKind;
+use craft::ui::style::{DataColor, SurfaceKind};
 use craft::ui::text::NumberField;
 use egui::Ui;
 use serde_json::{Value, json};
@@ -928,9 +929,27 @@ fn object_label(app: &mut VectorcraftApp, ui: &mut Ui, label: Label, tooltip: Op
     }
 }
 
+fn history_buttons(app: &mut VectorcraftApp, ui: &mut Ui) {
+    let red = if ui.visuals().dark_mode { egui::Color32::from_rgb(255, 91, 91) } else { egui::Color32::from_rgb(198, 24, 35) };
+    for (id, icon, name) in [("edit.undo", "undo-2", tl!("Undo")), ("edit.redo", "redo-2", tl!("Redo"))] {
+        let enabled = crate::menus::enabled(app, id);
+        let tip = match crate::menus::shortcut_of(app, id) {
+            Some(chord) => format!("{} ({})", name, chord.display(crate::keymap::platform())),
+            None => name.to_owned(),
+        };
+        let ink = if enabled { red } else { red.gamma_multiply(0.45) };
+        let glyph = IconSpec::svg(IconId::new(icon)).data_color(DataColor::new(ink));
+        if IconButton::new(glyph).label(name).tooltip(tip).enabled(enabled).show(ui).clicked() {
+            crate::menus::invoke(app, id, json!({}));
+        }
+    }
+}
+
 /// The Control bar's members, after its grip, in the order of the bar.
 fn members(app: &mut VectorcraftApp, ui: &mut Ui) {
     BarGrip::new().show(ui);
+    history_buttons(app, ui);
+    Divider::vertical().show(ui);
     let Some(st) = app.session.active() else {
         Text::new(tl!("No Document")).shade(Shade::Muted).show(ui);
         return;

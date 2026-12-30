@@ -91,11 +91,13 @@ For the crates you changed: `cargo fmt`, `cargo clippy -p <crate> --all-targets`
 
 ### Entrega obligatoria después de cada cambio
 
+Antes de trabajar en otro equipo, comprueba la rama y el estado de Git. En main con el árbol limpio, sincroniza con `git pull --ff-only origin main`. Si hay cambios locales o ramas divergentes, revísalos y consérvalos antes de integrar.
+
 Al terminar cada cambio solicitado, incluida la documentación, realiza siempre los tres pasos siguientes.
 
 1. Revisa los cambios, prepara solo los archivos de la tarea y haz un commit descriptivo.
 2. Haz push de ese commit a la rama remota correspondiente y verifica que el remoto lo ha recibido.
-3. Genera un nuevo `.exe` incremental solo para pruebas, con la compilación más rápida disponible. Desde la raíz del repositorio ejecuta `pwsh -NoProfile -File ..\Compilar-Prueba.ps1`. Reutiliza la caché de Cargo, conserva la compilación incremental y evita limpiar `target` o compilar en Release salvo petición expresa.
+3. Genera un nuevo `.exe` incremental solo para pruebas, con la compilación más rápida disponible. Desde la raíz del repositorio ejecuta `pwsh -NoProfile -File .\Compilar-Prueba.ps1`. Añade `-ConRed` si la caché está vacía o faltan dependencias. Para continuar la numeración de otro equipo, indica `-Ultimo N` con el último número usado allí. Reutiliza la caché de Cargo, conserva la compilación incremental y evita limpiar `target` o compilar en Release salvo petición expresa.
 
 Usa el perfil incremental `--profile preview` para las pruebas de escritorio. Mantén las optimizaciones y evita los indicadores de depuración de egui. El binario se genera en `target\preview\vectorcraft.exe`.
 

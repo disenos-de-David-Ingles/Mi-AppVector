@@ -1,9 +1,10 @@
-use craft::behavior::CanvasView;
+use craft::behavior::{CanvasView, IconId};
 use craft::i18n::WordSet as _;
 use craft::ui::bars::BarEdge;
+use craft::ui::buttons::ToggleButton;
 use craft::ui::canvas::CanvasSpace;
 use craft::ui::canvas_controls::{CanvasControlWords, TaskBar, TaskBarGrip, TaskBarHang};
-use craft::ui::contract::{Bind, Gap};
+use craft::ui::contract::{Bind, Gap, Props as _, Show as _};
 use craft::ui::menu::PanelRow;
 use craft::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
 use craft::ui::runtime::env::{Label, WordRows, WordsOverride, with_env};
@@ -607,6 +608,8 @@ fn shown_task_bar(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace, ap
     // The layer the bar is drawn in. A bar without room for its rows only runs its body to measure it.
     let mut layer = None;
     let pressed = pressed_layer(ui.ctx());
+    let pin_label = crate::i18n::tr_id(app.ui_language(), "window.taskBar.pin", "Pin Bar Position");
+    let mut pin_change = None;
     let shown = TaskBar::new(tl!("Contextual Task Bar"), &offer.anchor, Bind::bound(&mut local))
         .grip(TaskBarGrip::Bar)
         .member_gap(Gap::Item)
@@ -616,6 +619,11 @@ fn shown_task_bar(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace, ap
         .show(ui, area, |ui, _| {
             if !craft::ui::runtime::measure::active(ui.ctx()) {
                 layer = Some(ui.layer_id());
+            }
+            let name = format!("{pin_label} ({})", tl!("Contextual Task Bar"));
+            let pin = ToggleButton::new(name, Bind::given(before.pinned)).icon(IconId::new("pin")).icon_only().tooltip(pin_label);
+            if let Some(value) = pin.show(ui).events.committed() {
+                pin_change = Some(*value);
             }
             members::show(app, ui, &offer, &members, &mut picked);
         });
@@ -637,7 +645,13 @@ fn shown_task_bar(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace, ap
         }
     }
     let hide = shown.output.hide;
-    if local != before {
+    if let Some(pinned) = pin_change {
+        // Keep the displayed corner, including any drag or clamping, when switching modes.
+        local.at = Some((rect.min - area.min).into());
+        local.offset = None;
+        run = Some(("window.taskBar.pin", json!({ "pinned": pinned })));
+    }
+    if local != before || pin_change.is_some() {
         app.ui.task_bar_place.set(key, local);
     }
     if hide {

@@ -339,6 +339,7 @@ pub static LUCIDE_ICONS: &[(&str, &[u8])] = &[
     ("pen-tool", include_bytes!("../../../assets/icons/pen-tool.svg")),
     ("pen-tool-add", include_bytes!("../../../assets/icons/pen-tool-add.svg")),
     ("pen-tool-delete", include_bytes!("../../../assets/icons/pen-tool-delete.svg")),
+    ("pin", include_bytes!("../../../assets/icons/pin.svg")),
     ("pipette", include_bytes!("../../../assets/icons/pipette.svg")),
     ("printer", include_bytes!("../../../assets/icons/printer.svg")),
     ("redo-2", include_bytes!("../../../assets/icons/redo-2.svg")),

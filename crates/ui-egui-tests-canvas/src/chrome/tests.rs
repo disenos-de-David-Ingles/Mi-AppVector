@@ -13,6 +13,19 @@ use crate::i18n::LangExt;
 
 include!("../../../ui-egui/src/tests/support/chrome/tests.rs");
 
+#[test]
+fn session_bar_arrows_undo_and_redo_a_shape() {
+    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
+    let shape = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap();
+    let id = vectorcraft_doc::NodeId(shape["id"].as_u64().unwrap());
+    let mut bar = control_shown(app);
+    bar.settle().click("Undo").settle();
+    assert!(bar.app().session.active().unwrap().doc.node(id).is_none());
+    bar.click("Redo").settle();
+    assert!(bar.app().session.active().unwrap().doc.node(id).is_some());
+}
+
 impl Shown {
     /// Clicks at `at`, where no control needs to be.
     fn click_at(&mut self, at: egui::Pos2) -> &mut Self {

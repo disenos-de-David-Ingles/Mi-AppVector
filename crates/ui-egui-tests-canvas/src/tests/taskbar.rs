@@ -24,6 +24,24 @@ mod replay;
 include!("../../../ui-egui/src/tests/support/tests/taskbar.rs");
 
 #[test]
+fn session_bar_pin_holds_across_selections_until_released() {
+    let mut app = app();
+    let [a, b] = two_shapes(&mut app);
+    select(&mut app, &[a]);
+    on_canvas(&mut app, |rig| {
+        let pin = "Pin Bar Position (Contextual Task Bar)";
+        rig.click(pin);
+        let place = rig.app().ui.task_bar_place.place;
+        assert!(place.pinned && place.at.is_some());
+        select(&mut rig.app(), &[b]);
+        rig.fx.settle();
+        assert_eq!(rig.app().ui.task_bar_place.place, place);
+        rig.click(pin);
+        assert!(!rig.app().ui.task_bar_place.place.pinned);
+    });
+}
+
+#[test]
 fn task_bar_connect_follows_join_availability() {
     let mut app = app();
     let closed = id(app.run("path.create", json!({"d": "M100 100 L200 100 L200 180 L100 180 Z"})).unwrap());
