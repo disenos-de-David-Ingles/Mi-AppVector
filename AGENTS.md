@@ -88,3 +88,13 @@ For the crates you changed: `cargo fmt`, `cargo clippy -p <crate> --all-targets`
 - Run: `cargo run --release -p vectorcraft -- --control 7979 [file]` (JSON lines on `127.0.0.1:7979`). `vectorcraft-cli perf` and `bench FILE` check performance budgets.
 - Contributor credits: `docs/contributors.md`.
 - `plan/` is an optional gitignored notebook.
+
+### Entrega obligatoria después de cada cambio
+
+Al terminar cada cambio solicitado, incluida la documentación, realiza siempre los tres pasos siguientes.
+
+1. Revisa los cambios, prepara solo los archivos de la tarea y haz un commit descriptivo.
+2. Haz push de ese commit a la rama remota correspondiente y verifica que el remoto lo ha recibido.
+3. Genera un nuevo `.exe` incremental solo para pruebas, con la compilación más rápida disponible. Desde la raíz del repositorio ejecuta `pwsh -NoProfile -File ..\Compilar-Prueba.ps1`. Reutiliza la caché de Cargo, conserva la compilación incremental y evita limpiar `target` o compilar en Release salvo petición expresa.
+
+Guarda el ejecutable un nivel por encima de la raíz del repositorio como `VectorCraft-NN.exe`, con el siguiente número correlativo disponible y sin sobrescribir versiones anteriores. Verifica la copia y su respuesta a `--version`. Informa del commit, del resultado del push y de la ruta del ejecutable. Si algún paso falla, intenta resolverlo, completa los pasos independientes e indica qué ha quedado pendiente.
