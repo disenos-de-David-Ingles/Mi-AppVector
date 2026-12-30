@@ -47,6 +47,11 @@ fn main() -> Result<(), String> {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return Ok(());
     }
+    // Unoptimized startup exhausts MSVC's default 1 MiB main stack before the first frame.
+    // Reserve address space for the desktop binary only. Windows commits pages on demand.
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") && std::env::var("OPT_LEVEL").as_deref() == Ok("0") {
+        println!("cargo:rustc-link-arg-bin=vectorcraft=/STACK:33554432");
+    }
     println!("cargo:rerun-if-changed=../../assets/app-icon/vectorcraft.ico");
     println!("cargo:rerun-if-changed=../../assets/app-icon/vectorcraft-nightly.ico");
     println!("cargo:rerun-if-env-changed=VECTORCRAFT_REQUIRE_WINRES");
