@@ -67,4 +67,5 @@ mod tests_svgenc;
 mod tests_svgimport;
 mod tests_text;
 mod tests_tiffbmp;
+mod tests_troqueles;
 pub(crate) mod zip;

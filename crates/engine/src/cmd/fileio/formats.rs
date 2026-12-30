@@ -745,6 +745,7 @@ pub const FORMATS: &[Format] = &[
     // `.dwt` drawing templates, DWG drawings read as `dwg` is; a template opens as a new untitled
     // document. Exports don't write them.
     reader("dwt", "DWG Template", &["dwt"], "image/vnd.dwg", false, Reader::Source(dxfimport::read)),
+    reader("troqueles", "TROQUELES-WEB", &["json"], "application/json", false, Reader::Source(super::troqueles::read)),
 ];
 
 /// Is `id` a format read as a DWG drawing: `dwg` (also `.dws` files) or a `dwt` template?
@@ -834,6 +835,7 @@ pub const OPEN_EXTS: &[&str] = &[
     "dwg",
     "dws",
     "dwt",
+    "json",
 ];
 
 /// Extensions in [`OPEN_EXTS`] the packaging declares no type for: Photoshop documents belong to
@@ -846,7 +848,7 @@ pub const OPEN_EXTS: &[&str] = &[
 /// either.
 pub const UNASSOCIATED_EXTS: &[&str] = &[
     "psd", "pdd", "psb", "epsf", "ps", "pns", "dib", "rle", "jpe", "jfif", "jfi", "jif", "tga", "vda", "icb", "vst", "pcx", "pxr", "jpf", "jpx",
-    "jp2", "j2k", "j2c", "jpc", "heic", "heif", "avif", "jxl", "cdr", "cdt", "cmx", "pct", "pic", "pict", "cgm", "cim", "pcraft",
+    "jp2", "j2k", "j2c", "jpc", "heic", "heif", "avif", "jxl", "cdr", "cdt", "cmx", "pct", "pic", "pict", "cgm", "cim", "pcraft", "json",
 ];
 
 /// The extension that picks each writable format when exporting (the format's first; PNG-8 shares
@@ -957,6 +959,7 @@ pub const PLACE_EXTS: &[&str] = &[
     "dwg",
     "dws",
     "dwt",
+    "json",
     "txt",
     "rtf",
     "docx",
